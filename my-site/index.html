@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主網站入口</title>
+  <meta name="description" content="整合法規查詢、考古題查詢與 PDF 批次解析工具的主網站入口頁。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root,[data-theme="light"]{
+      --bg:#f6f2ea;--surface:#fdfbf7;--surface-2:#f2ece1;--text:#241c12;--text-muted:#6f6558;
+      --border:#d9cfbf;--primary:#6b4c2a;--primary-2:#a67844;--primary-soft:#efe4d4;--accent:#244a6a;
+      --accent-soft:#e6eef5;--shadow:0 8px 30px rgba(36,28,18,.08);--radius:18px;--radius-sm:12px;--max:1120px;
+    }
+    [data-theme="dark"]{
+      --bg:#161311;--surface:#211d19;--surface-2:#29241f;--text:#ede5d9;--text-muted:#b1a797;
+      --border:#463d34;--primary:#c59b67;--primary-2:#e2bb84;--primary-soft:#3a2d1f;--accent:#8cb2d1;
+      --accent-soft:#223545;--shadow:0 8px 30px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;font-family:'Noto Sans TC',sans-serif;background:radial-gradient(circle at top right, rgba(166,120,68,.10), transparent 28%),radial-gradient(circle at bottom left, rgba(36,74,106,.08), transparent 30%),var(--bg);color:var(--text);line-height:1.7}
+    a{color:inherit;text-decoration:none} button{font:inherit}
+    .container{width:min(calc(100% - 32px),var(--max));margin:0 auto}
+    .site-header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:color-mix(in srgb, var(--bg) 82%, transparent);border-bottom:1px solid color-mix(in srgb, var(--border) 84%, transparent)}
+    .nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}.brand-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--primary-2));display:grid;place-items:center;color:#fff;box-shadow:var(--shadow);flex-shrink:0}
+    .brand-mark svg{width:24px;height:24px}.brand-title{font-family:'Noto Serif TC',serif;font-size:1.05rem;font-weight:700;letter-spacing:.04em}.brand-sub{font-size:.78rem;color:var(--text-muted)}
+    .nav-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .nav-link,.theme-btn,.cta-btn,.ghost-btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease}
+    .nav-link:hover,.ghost-btn:hover,.theme-btn:hover{background:var(--surface-2);border-color:var(--primary-2)}
+    .cta-btn{background:var(--primary);border-color:var(--primary);color:#fff}.cta-btn:hover{transform:translateY(-1px);background:var(--primary-2);border-color:var(--primary-2)}
+    .theme-btn{background:var(--surface);cursor:pointer;color:var(--text)}
+    .hero{padding:56px 0 24px}.hero-card,.site-card,.tip-card,.footer-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .hero-card{padding:34px}.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--primary-soft);color:var(--primary);border:1px solid color-mix(in srgb, var(--primary) 18%, var(--border));border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:700}
+    h1,h2,h3{margin:0;line-height:1.2} h1{font-family:'Noto Serif TC',serif;font-size:clamp(2rem,4vw,3.4rem);margin-top:18px;letter-spacing:.02em}
+    .hero-desc{margin:18px 0 0;color:var(--text-muted);font-size:1rem;max-width:50ch}
+    .section{padding:12px 0 10px}.section-head{margin-bottom:16px}.section-head p{margin:8px 0 0;color:var(--text-muted)}
+    .site-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.site-card{padding:24px;position:relative;overflow:hidden}
+    .site-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;font-size:.76rem;font-weight:700;background:var(--surface-2);border:1px solid var(--border);color:var(--text-muted)}
+    .site-card h3{font-family:'Noto Serif TC',serif;font-size:1.35rem;margin:14px 0 10px}.site-card p{margin:0 0 16px;color:var(--text-muted)}
+    .feature-list{display:grid;gap:10px;margin:0 0 18px;padding:0;list-style:none}.feature-list li{background:color-mix(in srgb, var(--surface-2) 88%, transparent);border:1px solid color-mix(in srgb, var(--border) 84%, transparent);border-radius:12px;padding:10px 12px;font-size:.92rem}
+    .site-actions{display:flex;gap:10px;flex-wrap:wrap}.tip-card{padding:22px;margin-top:20px}.tip-card p{margin:0;color:var(--text-muted)}
+    .footer{padding:24px 0 40px}.footer-card{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.footer-card p{margin:0;color:var(--text-muted)}
+    a:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb, var(--primary) 38%, transparent);outline-offset:3px}
+    @media (max-width: 980px){.site-grid{grid-template-columns:1fr 1fr}}
+    @media (max-width: 680px){.nav{align-items:flex-start;padding:12px 0}.nav,.brand,.nav-actions{flex-direction:column;align-items:stretch}.nav-actions>*{width:100%}.hero-card,.site-card,.tip-card,.footer-card{padding:20px}.site-grid{grid-template-columns:1fr}.site-actions a{flex:1 1 100%}h1{font-size:clamp(1.85rem,8vw,2.8rem)}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="./index.html" aria-label="回到主首頁">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 18h14"/><path d="M7 18V8.5a1 1 0 0 1 .55-.89l4-2a1 1 0 0 1 .9 0l4 2a1 1 0 0 1 .55.9V18"/><path d="M10 11h4"/><path d="M10 14h4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">法規與考題整合入口</div>
+          <div class="brand-sub">保留主要功能的主首頁</div>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="#sites">功能入口</a>
+        <button class="theme-btn" type="button" data-theme-toggle aria-label="切換深色模式">🌙 深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-card">
+          <span class="eyebrow">主站首頁</span>
+          <h1>三個工具，一個入口</h1>
+          <p class="hero-desc">這個首頁只保留主要功能，讓使用者一進站就能直接進入考古題查詢、法規查詢或 PDF 批次解析工具。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sites">
+      <div class="container">
+        <div class="section-head">
+          <h2>功能入口</h2>
+          <p>下面三張卡片各自連到獨立子站，彼此分開維護最穩定。</p>
+        </div>
+        <div class="site-grid">
+          <article class="site-card">
+            <span class="site-tag">子站 A</span>
+            <h3>考古題查詢</h3>
+            <p>年份、考別、科目、搜尋與練習功能。</p>
+            <ul class="feature-list">
+              <li>路徑：<strong>/exam/</strong></li>
+              <li>檔案：<strong>/exam/index.html</strong></li>
+            </ul>
+            <div class="site-actions"><a class="cta-btn" href="./exam/" target="_blank" rel="noopener noreferrer">前往子站</a></div>
+          </article>
+
+          <article class="site-card">
+            <span class="site-tag">子站 B</span>
+            <h3>法規查詢</h3>
+            <p>法條搜尋、條文閱讀與導讀整理。</p>
+            <ul class="feature-list">
+              <li>路徑：<strong>/laws/</strong></li>
+              <li>檔案：<strong>/laws/index.html</strong></li>
+            </ul>
+            <div class="site-actions"><a class="ghost-btn" href="./laws/" target="_blank" rel="noopener noreferrer">前往子站</a></div>
+          </article>
+
+          <article class="site-card">
+            <span class="site-tag">子站 C</span>
+            <h3>PDF 批次解析</h3>
+            <p>上傳考題 PDF，進行批次解析並匯出 CSV。</p>
+            <ul class="feature-list">
+              <li>路徑：<strong>/parser/</strong></li>
+              <li>檔案：<strong>/parser/index.html</strong></li>
+            </ul>
+            <div class="site-actions"><a class="ghost-btn" href="./parser/" target="_blank" rel="noopener noreferrer">前往工具</a></div>
+          </article>
+        </div>
+
+        <div class="tip-card">
+          <p>部署前只要把三個工具頁面分別放進 <code>exam</code>、<code>laws</code>、<code>parser</code> 資料夾，主首頁就能自動連過去。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="container footer-card">
+        <p>主首頁只保留入口導覽，實際功能都在各自子站內執行。</p>
+        <a class="cta-btn" href="./index.html">回到首頁</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function(){
+      const root = document.documentElement;
+      const btn = document.querySelector('[data-theme-toggle]');
+      let theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.setAttribute('data-theme', theme);
+      const setLabel = () => {
+        btn.textContent = theme === 'dark' ? '☀️ 淺色' : '🌙 深色';
+        btn.setAttribute('aria-label', theme === 'dark' ? '切換為淺色模式' : '切換為深色模式');
+      };
+      setLabel();
+      btn.addEventListener('click', function(){
+        theme = theme === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', theme);
+        setLabel();
+      });
+    })();
+  </script>
+</body>
+</html>
