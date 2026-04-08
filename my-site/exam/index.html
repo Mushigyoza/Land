@@ -835,18 +835,18 @@ function renderPracticeSetup() {
     '<div class="setup-section"><div class="setup-label">考科 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
     '<div class="year-chips">' +
     subjectDefs.map(function(s) {
-      return '<div class="chip' + (sel.subjects.includes(s.key) ? ' selected' : '') + '" onclick="togglePracticeSubject('' + s.key + '')">' + s.label + '</div>';
+      return '<div class="chip' + (sel.subjects.includes(s.key) ? ' selected' : '') + '" onclick="togglePracticeSubject(\'' + s.key + '\')">' + s.label + '</div>';
     }).join('') + '</div></div>' +
     '<div class="setup-section"><div class="setup-label">年度 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
     '<div class="year-chips">' +
     '<div class="chip' + (sel.years.length === ys.length ? ' selected' : '') + '" onclick="selectAllYears()">全部</div>' +
     ys.map(function(y) {
-      return '<div class="chip' + (sel.years.includes(y) ? ' selected' : '') + '" onclick="togglePracticeYear('' + y + '')">' + y + ' 年</div>';
+      return '<div class="chip' + (sel.years.includes(y) ? ' selected' : '') + '" onclick="togglePracticeYear(\'' + y + '\')">' + y + ' 年</div>';
     }).join('') + '</div></div>' +
     '<div class="setup-section"><div class="setup-label">考試類型 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
     '<div class="type-chips">' +
     allExams.map(function(et) {
-      return '<div class="chip' + (sel.examTypes.includes(et) ? ' selected' : '') + '" onclick="togglePracticeExam('' + et.replace(/'/g, "&#39;") + '')">' + escHtml(et) + '</div>';
+      return '<div class="chip' + (sel.examTypes.includes(et) ? ' selected' : '') + '" onclick="togglePracticeExam(\'' + et.replace(/'/g, '&#39;') + '\')">' + escHtml(et) + '</div>';
     }).join('') + '</div></div>' +
     '<hr class="setup-divider">' +
     '<div style="text-align:center;margin-bottom:14px;font-size:0.82rem;color:var(--text-muted)">' +
