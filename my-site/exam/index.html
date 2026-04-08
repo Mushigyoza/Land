@@ -259,6 +259,7 @@ mark { background: #ffe58f; color: var(--text); border-radius: 2px; padding: 0 2
   .submit-bar, .essay-bar { padding: 10px 14px; }
 }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
 <body>
 <header>
@@ -329,7 +330,7 @@ const RAW_DATA = [{"year":"109","exam_type":"公務人員高等考試三級","su
 // ── Storage & versioning ──────────────────────────────────
 const STORAGE_KEY = 'examQuestionsData';
 const VERSION_KEY = 'examQuestionsVersion';
-const BUILTIN_VERSION = '20250408-913-v2';
+const BUILTIN_VERSION = '20250408-913-v3';
 const BUILTIN_DATA = RAW_DATA.slice();
 
 (function() {
@@ -365,7 +366,7 @@ let state = {
   practiceQuestions: [],
   practiceAnswers: {},
   practiceSubmitted: false,
-  practiceSetup: { years: [], examTypes: [] },
+  practiceSetup: { years: [], examTypes: [], subjects: [] },
   essayQuestions: [],
   essayAnswers: {},
   essaySetup: { years: [], examTypes: [] },
@@ -496,10 +497,14 @@ function selectAllYears() {
 }
 
 function startPractice() {
-  const { years: selYears, examTypes: selExams } = state.practiceSetup;
-  let qs = RAW_DATA.filter(r => isMC(r));
-  if (selYears.length > 0) qs = qs.filter(r => selYears.includes(r.year));
-  if (selExams.length > 0) qs = qs.filter(r => selExams.includes(r.exam_type));
+  var sel = state.practiceSetup;
+  var qs = RAW_DATA.filter(function(r) {
+    if (!isMC(r)) return false;
+    if (sel.years.length > 0 && !sel.years.includes(r.year)) return false;
+    if (sel.examTypes.length > 0 && !sel.examTypes.includes(r.exam_type)) return false;
+    if (sel.subjects.length > 0 && !sel.subjects.includes(getMCSubjectCategory(r))) return false;
+    return true;
+  });
   if (qs.length === 0) return;
   qs = qs.sort(() => Math.random() - 0.5);
   state.practiceQuestions = qs;
@@ -791,32 +796,62 @@ function renderSearch() {
 }
 
 // ── Practice Setup ────────────────────────────────────────
+// MC subject categories
+function getMCSubjectCategory(r) {
+  var s = r.subject;
+  if (s.includes('國文')) return 'wen';
+  var firstLine = (r.question_text || '').split('\n')[0];
+  var asciiAlpha = (firstLine.match(/[A-Za-z]/g) || []).length;
+  var totalAlpha = (firstLine.match(/[\u4e00-\u9fffA-Za-z]/g) || []).length;
+  if (totalAlpha > 0 && asciiAlpha / totalAlpha > 0.5) return 'eng';
+  return 'law';
+}
+function togglePracticeSubject(cat) {
+  var arr = state.practiceSetup.subjects;
+  var idx = arr.indexOf(cat);
+  if (idx >= 0) arr.splice(idx, 1); else arr.push(cat);
+  render();
+}
 function renderPracticeSetup() {
-  const ys = years();
-  const allExams = uniq(RAW_DATA.map(function(r) { return r.exam_type; })).sort();
-  const sel = state.practiceSetup;
-  const mcCount = RAW_DATA.filter(function(r) {
-    return isMC(r) &&
-      (sel.years.length === 0 || sel.years.includes(r.year)) &&
-      (sel.examTypes.length === 0 || sel.examTypes.includes(r.exam_type));
+  var ys = years();
+  var allExams = uniq(RAW_DATA.map(function(r) { return r.exam_type; })).sort();
+  var sel = state.practiceSetup;
+  var subjectDefs = [
+    { key:'wen', label:'國文（測驗）' },
+    { key:'eng', label:'英文' },
+    { key:'law', label:'法學知識' }
+  ];
+  var mcCount = RAW_DATA.filter(function(r) {
+    if (!isMC(r)) return false;
+    if (sel.years.length > 0 && !sel.years.includes(r.year)) return false;
+    if (sel.examTypes.length > 0 && !sel.examTypes.includes(r.exam_type)) return false;
+    if (sel.subjects.length > 0 && !sel.subjects.includes(getMCSubjectCategory(r))) return false;
+    return true;
   }).length;
 
-  return '<div class="page-title">\u9078\u64c7\u984c\u7df4\u7fd2</div>' +
-    '<div class="page-subtitle">\u5305\u542b\u570b\u6587\u6e2c\u9a57\u3001\u82f1\u6587\u3001\u6cd5\u5b78\u77e5\u8b58\u7b49\u6709\u6a19\u6e96\u7b54\u6848\u4e4b\u9078\u64c7\u984c</div>' +
+  return '<div class="page-title">選擇題練習</div>' +
+    '<div class="page-subtitle">選擇考科、年度、考試類型後開始隨機作答</div>' +
     '<div class="practice-setup">' +
-    '<div class="setup-section"><div class="setup-label">\u9078\u64c7\u5e74\u5ea6 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">\uff08\u4e0d\u9078 = \u5168\u90e8\u5e74\u5ea6\uff09</span></div>' +
+    '<div class="setup-section"><div class="setup-label">考科 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
     '<div class="year-chips">' +
-    '<div class="chip' + (sel.years.length===ys.length?' selected':'') + '" onclick="selectAllYears()">\u5168\u90e8</div>' +
-    ys.map(function(y) { return '<div class="chip' + (sel.years.includes(y)?' selected':'') + '" onclick="togglePracticeYear(\'' + y + '\')">' + y + ' \u5e74</div>'; }).join('') +
-    '</div></div>' +
-    '<div class="setup-section"><div class="setup-label">\u9078\u64c7\u8003\u8a66\u985e\u578b <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">\uff08\u4e0d\u9078 = \u5168\u90e8\uff09</span></div>' +
+    subjectDefs.map(function(s) {
+      return '<div class="chip' + (sel.subjects.includes(s.key) ? ' selected' : '') + '" onclick="togglePracticeSubject('' + s.key + '')">' + s.label + '</div>';
+    }).join('') + '</div></div>' +
+    '<div class="setup-section"><div class="setup-label">年度 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
+    '<div class="year-chips">' +
+    '<div class="chip' + (sel.years.length === ys.length ? ' selected' : '') + '" onclick="selectAllYears()">全部</div>' +
+    ys.map(function(y) {
+      return '<div class="chip' + (sel.years.includes(y) ? ' selected' : '') + '" onclick="togglePracticeYear('' + y + '')">' + y + ' 年</div>';
+    }).join('') + '</div></div>' +
+    '<div class="setup-section"><div class="setup-label">考試類型 <span style="font-size:0.7rem;font-weight:400;color:var(--text-muted)">（不選 = 全部）</span></div>' +
     '<div class="type-chips">' +
-    allExams.map(function(et) { return '<div class="chip' + (sel.examTypes.includes(et)?' selected':'') + '" onclick="togglePracticeExam(\'' + et.replace(/'/g,"&#39;") + '\')">' + escHtml(et) + '</div>'; }).join('') +
-    '</div></div>' +
+    allExams.map(function(et) {
+      return '<div class="chip' + (sel.examTypes.includes(et) ? ' selected' : '') + '" onclick="togglePracticeExam('' + et.replace(/'/g, "&#39;") + '')">' + escHtml(et) + '</div>';
+    }).join('') + '</div></div>' +
     '<hr class="setup-divider">' +
     '<div style="text-align:center;margin-bottom:14px;font-size:0.82rem;color:var(--text-muted)">' +
-    '\u5c07\u96a8\u6a5f\u62bd\u53d6 <strong style="color:var(--accent);font-size:1rem">' + mcCount + '</strong> \u984c\u9078\u64c7\u984c</div>' +
-    '<button class="start-btn" onclick="startPractice()"' + (mcCount===0?' disabled':'') + '>\u958b\u59cb\u4f5c\u7b54 \u2192</button></div>';
+    '共 <strong style="color:var(--accent);font-size:1rem">' + mcCount + '</strong> 題選擇題</div>' +
+    '<button class="start-btn" onclick="startPractice()"' + (mcCount === 0 ? ' disabled' : '') + '>開始作答 →</button></div>';
 }
 
 // ── Practice Test ─────────────────────────────────────────
@@ -1005,12 +1040,12 @@ dz.addEventListener('drop', function(e) {
 
 function handleFileUpload(file) {
   if (!file) return;
-  if (!file.name.endsWith('.csv')) { showUploadStatus('\u274c \u8acb\u4e0a\u50b3 .csv \u683c\u5f0f\u7684\u6a94\u6848', 'error'); return; }
-  if (file.size > 5 * 1024 * 1024) { showUploadStatus('\u274c \u6a94\u6848\u904e\u5927\uff0c\u8acb\u9650\u5236\u57285MB\u4ee5\u5167', 'error'); return; }
+  if (!file.name.endsWith('.csv')) { showUploadStatus('❌ 請上傳 .csv 格式的檔案', 'error'); return; }
+  if (file.size > 5 * 1024 * 1024) { showUploadStatus('❌ 檔案過大，請限制在5MB以內', 'error'); return; }
+  // Detect encoding then parse with PapaParse (handles multiline quoted fields)
   const reader = new FileReader();
   reader.onload = function(e) {
-    const buffer = e.target.result;
-    const bytes = new Uint8Array(buffer);
+    const bytes = new Uint8Array(e.target.result);
     let text = '';
     try { text = new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
     catch(err) {
@@ -1018,40 +1053,45 @@ function handleFileUpload(file) {
       catch(err2) { text = new TextDecoder('utf-8').decode(bytes); }
     }
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-    tryParseCSV(text, file.name);
+    // Detect delimiter from first line
+    const firstLine = text.split('\n')[0] || '';
+    const delim = firstLine.includes('\t') ? '\t' : ',';
+    // Parse with PapaParse - correctly handles quoted multiline fields
+    const result = Papa.parse(text, {
+      delimiter: delim,
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: function(h) { return h.trim(); }
+    });
+    if (result.errors && result.errors.length > 0) {
+      console.warn('CSV parse warnings:', result.errors.slice(0,3));
+    }
+    const required = ['year','exam_type','subject','question_number','question_text','answer'];
+    const headers = result.meta.fields || [];
+    const missing = required.filter(function(h) { return !headers.includes(h); });
+    if (missing.length > 0) {
+      showUploadStatus('❌ 缺少欄位：' + missing.join(', '), 'error'); return;
+    }
+    const newRows = result.data.filter(function(r) {
+      return r.year && r.exam_type && r.subject && r.question_number;
+    }).map(function(r) {
+      const out = {};
+      required.forEach(function(k) { out[k] = (r[k] || '').trim(); });
+      return out;
+    });
+    if (newRows.length === 0) { showUploadStatus('❌ 未能解析到有效題目', 'error'); return; }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newRows));
+      localStorage.setItem(VERSION_KEY, BUILTIN_VERSION);
+    } catch(e) { showUploadStatus('⚠ 資料量過大', 'error'); return; }
+    RAW_DATA.length = 0;
+    newRows.forEach(function(r) { RAW_DATA.push(r); });
+    showUploadStatus('✅ 匯入完成！共 ' + newRows.length + ' 題（來自 ' + file.name + '）', 'success');
+    updateDataInfo();
+    setTimeout(function() { state.view = 'home'; switchMode('browse'); }, 1500);
   };
-  reader.onerror = function() { showUploadStatus('\u274c \u6a94\u6848\u8b80\u53d6\u5931\u6557', 'error'); };
+  reader.onerror = function() { showUploadStatus('❌ 檔案讀取失敗', 'error'); };
   reader.readAsArrayBuffer(file);
-}
-
-function tryParseCSV(text, filename) {
-  const firstLine = text.split('\n')[0] || '';
-  const delimiter = firstLine.includes('\t') ? '\t' : ',';
-  const lines = text.replace(/\r/g,'').split('\n');
-  if (lines.length < 2) { showUploadStatus('\u274c CSV \u6a94\u6848\u5167\u5bb9\u4e0d\u8db3', 'error'); return; }
-  const headers = parseCSVLine(lines[0], delimiter);
-  const required = ['year','exam_type','subject','question_number','question_text','answer'];
-  const missing = required.filter(function(h) { return !headers.includes(h); });
-  if (missing.length > 0) { showUploadStatus('\u274c \u7f3a\u5c11\u6b04\u4f4d\uff1a' + missing.join(', '), 'error'); return; }
-  const newRows = [];
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    const cols = parseCSVLine(line, delimiter);
-    const row = {};
-    headers.forEach(function(h, idx) { row[h] = (cols[idx] || '').trim(); });
-    if (row.year && row.exam_type && row.subject && row.question_number) newRows.push(row);
-  }
-  if (newRows.length === 0) { showUploadStatus('\u274c \u672a\u80fd\u89e3\u6790\u5230\u6709\u6548\u984c\u76ee', 'error'); return; }
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newRows));
-    localStorage.setItem(VERSION_KEY, BUILTIN_VERSION);
-  } catch(e) { showUploadStatus('\u26a0 \u8cc7\u6599\u91cf\u904e\u5927', 'error'); return; }
-  RAW_DATA.length = 0;
-  newRows.forEach(function(r) { RAW_DATA.push(r); });
-  showUploadStatus('\u2705 \u532f\u5165\u5b8c\u6210\uff01\u5171 ' + newRows.length + ' \u984c\uff08\u4f86\u81ea ' + filename + '\uff09', 'success');
-  updateDataInfo();
-  setTimeout(function() { state.view = 'home'; switchMode('browse'); }, 1500);
 }
 
 function parseCSVLine(line, delimiter) {
